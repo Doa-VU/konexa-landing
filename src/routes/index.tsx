@@ -39,18 +39,23 @@ const PARTNERS = [
     href: "https://www.facebook.com/groups/GrupaInvestments4you.biz/",
     logo: partnerInvestments4you,
     tone: "light" as const,
+    showWordmark: false,
   },
   {
     name: "cBridge Fund",
     href: "https://cbridge.fund/",
     logo: partnerCbridge,
     tone: "light" as const,
+    showWordmark: false,
   },
   {
     name: "Vistro",
     href: "https://getvistro.app",
     logo: partnerVistro,
     tone: "light" as const,
+    /** Icon-only mark — render wordmark text beside the logo. */
+    showWordmark: true,
+    wordmarkColor: "#7CB518",
   },
 ] as const;
 
@@ -310,12 +315,35 @@ function Landing() {
                 }`}
                 aria-label={`${partner.name} (opens in a new tab)`}
               >
-                <img
-                  src={partner.logo}
-                  alt={partner.name}
-                  className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
-                  loading="lazy"
-                />
+                {partner.showWordmark ? (
+                  <span className="flex max-w-full items-center gap-2.5 px-1">
+                    <img
+                      src={partner.logo}
+                      alt=""
+                      aria-hidden
+                      className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
+                      loading="lazy"
+                    />
+                    <span
+                      className="truncate text-lg font-semibold tracking-tight sm:text-xl"
+                      style={{
+                        color:
+                          "wordmarkColor" in partner
+                            ? partner.wordmarkColor
+                            : undefined,
+                      }}
+                    >
+                      {partner.name}
+                    </span>
+                  </span>
+                ) : (
+                  <img
+                    src={partner.logo}
+                    alt={partner.name}
+                    className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
+                    loading="lazy"
+                  />
+                )}
               </a>
             </li>
           ))}
