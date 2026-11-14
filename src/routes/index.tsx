@@ -14,6 +14,7 @@ import { PhoneMock } from "@/components/PhoneMock";
 import logoUrl from "@/assets/konexa-logo.png";
 import partnerInvestments4you from "@/assets/partners/investments4you.png";
 import partnerCbridge from "@/assets/partners/cbridge.png";
+import partnerVistro from "@/assets/partners/vistro.png";
 import { absoluteUrl } from "@/lib/site";
 import { StoreBadges } from "@/components/StoreBadges";
 import {
@@ -43,6 +44,12 @@ const PARTNERS = [
     name: "cBridge Fund",
     href: "https://cbridge.fund/",
     logo: partnerCbridge,
+    tone: "light" as const,
+  },
+  {
+    name: "Vistro",
+    href: "https://getvistro.app",
+    logo: partnerVistro,
     tone: "light" as const,
   },
 ] as const;
