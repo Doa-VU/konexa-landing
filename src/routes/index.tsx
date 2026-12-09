@@ -229,7 +229,14 @@ function Landing() {
                 </button>
               ))}
             </div>
-            <Button size="sm" onClick={scrollToForm} className="hidden sm:inline-flex">
+            <Button
+              size="sm"
+              onClick={scrollToForm}
+              className="h-8 max-w-[8.75rem] shrink-0 px-2 text-[0.65rem] leading-tight md:hidden"
+            >
+              {t.nav.cta}
+            </Button>
+            <Button size="sm" onClick={scrollToForm} className="hidden md:inline-flex">
               {t.nav.cta}
             </Button>
           </div>

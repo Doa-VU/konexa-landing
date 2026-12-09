@@ -7,10 +7,21 @@ export const legalMarkdown = {
   terms: termsPl,
 } as const;
 
-/** Raw text from informacje-prawne.pl.md — preserve newlines when rendering. */
-export const informacjePrawneText = informacjePrawnePl.trimEnd();
+const informacjeLines = informacjePrawnePl.trimEnd().split("\n");
+
+/** First line: company legal name (rendered bold in footer). */
+export const informacjePrawneCompanyName = informacjeLines[0] ?? "";
+
+/** Remaining lines — preserve newlines (Polish, always). */
+export const informacjePrawneDetails = informacjeLines.slice(1).join("\n");
+
+export const LEGAL_PAGE_PATHS = new Set(["/privacy", "/terms", "/support"]);
 
 export const POLISH_DOCUMENT_PATHS = new Set(["/privacy", "/terms"]);
+
+export function siteFooterUsesNarrowWidth(pathname: string): boolean {
+  return LEGAL_PAGE_PATHS.has(pathname);
+}
 
 export function documentLangForPath(pathname: string): string {
   return POLISH_DOCUMENT_PATHS.has(pathname) ? "pl" : "en";

@@ -226,3 +226,43 @@
     animation: none;
   }
 }
+
+/* Legal markdown tables: fit narrow viewports without horizontal scroll */
+.legal-markdown-table {
+  table-layout: fixed;
+}
+
+.legal-markdown-table :is(th, td):first-child {
+  width: 40%;
+}
+
+/* 3-column tables (e.g. privacy §6): wider middle column on small screens */
+@media (max-width: 639px) {
+  .legal-markdown-table:has(thead th:nth-child(3):last-child) {
+    font-size: 13px;
+  }
+
+  .legal-markdown-table:has(thead th:nth-child(3):last-child) :is(th, td):nth-child(1) {
+    width: 30%;
+  }
+
+  .legal-markdown-table:has(thead th:nth-child(3):last-child) :is(th, td):nth-child(2) {
+    width: 45%;
+  }
+
+  .legal-markdown-table:has(thead th:nth-child(3):last-child) :is(th, td):nth-child(3) {
+    width: 25%;
+  }
+
+  .legal-markdown-table:has(thead th:nth-child(3):last-child) .legal-markdown-td {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  @supports (overflow-wrap: anywhere) {
+    .legal-markdown-table:has(thead th:nth-child(3):last-child) .legal-markdown-td {
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+  }
+}

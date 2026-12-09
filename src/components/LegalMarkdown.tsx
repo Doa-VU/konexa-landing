@@ -38,8 +38,8 @@ const markdownComponents: Components = {
     </a>
   ),
   table: ({ children }) => (
-    <div className="mt-4 -mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-[32rem] border-collapse text-left text-sm text-muted-foreground">
+    <div className="mt-4 w-full">
+      <table className="legal-markdown-table w-full table-fixed border-collapse text-left text-xs text-muted-foreground sm:text-sm">
         {children}
       </table>
     </div>
@@ -48,9 +48,13 @@ const markdownComponents: Components = {
   tbody: ({ children }) => <tbody className="[&_tr]:border-b [&_tr]:border-border/70">{children}</tbody>,
   tr: ({ children }) => <tr>{children}</tr>,
   th: ({ children }) => (
-    <th className="px-3 py-2.5 font-medium text-foreground align-top">{children}</th>
+    <th className="legal-markdown-th break-words px-2 py-2 font-medium align-top text-foreground sm:px-3 sm:py-2.5">
+      {children}
+    </th>
   ),
-  td: ({ children }) => <td className="px-3 py-2.5 align-top">{children}</td>,
+  td: ({ children }) => (
+    <td className="legal-markdown-td break-words px-2 py-2 align-top sm:px-3 sm:py-2.5">{children}</td>
+  ),
 };
 
 export function LegalMarkdown({ source }: { source: string }) {
