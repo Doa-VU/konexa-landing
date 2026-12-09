@@ -19,6 +19,7 @@ assert.equal(publicSlugError("support"), "RESERVED_SLUG");
 assert.equal(publicSlugError("a b"), "INVALID_SLUG");
 
 assert.equal(landingStaticPathWins("/privacy"), true);
+assert.equal(landingStaticPathWins("/terms"), true);
 assert.equal(landingStaticPathWins("/support"), true);
 assert.equal(landingStaticPathWins("/"), true);
 assert.equal(landingStaticPathWins("/jacekkusiak"), false);

@@ -683,37 +683,6 @@ function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="px-5 py-10">
-        <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 text-sm text-muted-foreground">
-          <div className="flex min-w-0 items-center gap-2">
-            <img src={logoUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
-            <span className="truncate">
-              © {new Date().getFullYear()} Konexa · konexa.space
-            </span>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
-            <Link
-              to="/privacy"
-              className="transition-colors hover:text-foreground"
-            >
-              {t.footer.privacy}
-            </Link>
-            <Link
-              to="/support"
-              className="transition-colors hover:text-foreground"
-            >
-              {t.footer.support}
-            </Link>
-            <a
-              href="mailto:hello@konexa.space"
-              className="transition-colors hover:text-foreground"
-            >
-              {t.footer.contact}
-            </a>
-          </div>
-        </div>
-      </footer>
     </main>
   );
 }
