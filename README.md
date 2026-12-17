@@ -28,4 +28,8 @@ See [docs/DOMAIN_ARCHITECTURE.md](./docs/DOMAIN_ARCHITECTURE.md).
 
 ## Waitlist
 
-Form opens `mailto:hello@konexa.space` with the submitted fields. There is no server-side waitlist database yet — do not treat the UI as a persisted signup.
+Form posts to Supabase Edge Function `waitlist-join` (public, honeypot + IP rate limit).
+Requires `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (or `SUPABASE_*`) in the deploy env.
+
+Admin invites from the Expo app (`/admin/waitlist`) create one-time `KX-` codes and email
+`https://app.konexa.space/join?code=…`.

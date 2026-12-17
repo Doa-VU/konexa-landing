@@ -18,6 +18,11 @@ import partnerVistro from "@/assets/partners/vistro.png";
 import { absoluteUrl } from "@/lib/site";
 import { StoreBadges } from "@/components/StoreBadges";
 import {
+  readWaitlistAttributionFromLocation,
+  submitWaitlistJoin,
+  WAITLIST_FOCUS_AREAS,
+} from "@/lib/waitlist";
+import {
   ArrowRight,
   Building2,
   Check,
@@ -148,11 +153,18 @@ function Landing() {
   const lang = resolveLang(searchLang);
   const t = content[lang];
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const [roleIdx, setRoleIdx] = useState(0);
   const [prefLang, setPrefLang] = useState<Lang>(lang);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    setPrefLang(lang);
   }, [lang]);
 
   const setLang = (next: Lang) => {
@@ -172,23 +184,42 @@ function Landing() {
     document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = new FormData(e.currentTarget).get("email");
+    setFormError(null);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const email = fd.get("email");
+    const honeypot = fd.get("website");
     if (typeof email !== "string" || !email.includes("@")) return;
-    const role = t.form.roles[roleIdx] ?? "";
-    const subject = encodeURIComponent("Konexa — request invite / prośba o zaproszenie");
-    const body = encodeURIComponent(
-      [
-        `Email: ${email.trim()}`,
-        `Area / Obszar: ${role}`,
-        `Preferred language: ${prefLang}`,
-        "",
-        "(Sent from konexa.space waitlist form via mailto — no server-side waitlist yet.)",
-      ].join("\n"),
-    );
-    // Honest path: open the user's mail client. Do not claim a DB waitlist signup.
-    window.location.href = `mailto:hello@konexa.space?subject=${subject}&body=${body}`;
+    if (!consent) {
+      setFormError(t.form.consentRequired);
+      return;
+    }
+    const focus = WAITLIST_FOCUS_AREAS[roleIdx] ?? "real_estate";
+    const attrs = readWaitlistAttributionFromLocation(window.location.search);
+    setSubmitting(true);
+    const result = await submitWaitlistJoin({
+      email: email.trim(),
+      focus_area: focus,
+      language: prefLang,
+      consent: true,
+      website: typeof honeypot === "string" ? honeypot : "",
+      referral_code: attrs.referral_code,
+      source: attrs.source,
+      utm_source: attrs.utm_source,
+      utm_medium: attrs.utm_medium,
+      utm_campaign: attrs.utm_campaign,
+      utm_term: attrs.utm_term,
+      utm_content: attrs.utm_content,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setFormError(
+        result.error === "rate_limited" ? t.form.rateLimited : t.form.error,
+      );
+      return;
+    }
     setSent(true);
   };
 
@@ -588,7 +619,21 @@ function Landing() {
                   {t.form.success}
                 </div>
               ) : (
-                <form onSubmit={onSubmit} className="mt-10 max-w-lg space-y-6">
+                <form onSubmit={onSubmit} className="relative mt-10 max-w-lg space-y-6">
+                  {/* Honeypot — leave empty */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="website">Website</label>
+                    <input
+                      id="website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-primary-foreground/80">
                       {t.form.email}
@@ -646,25 +691,40 @@ function Landing() {
                       ))}
                     </div>
                   </div>
-                  <div className="space-y-3 pt-1">
-                    <Button
-                      type="submit"
-                      size="lg"
-                      className="w-full bg-brass text-accent-foreground shadow-lift hover:bg-brass-soft sm:w-auto"
-                    >
-                      {t.form.submit}
-                      <ArrowRight className="ml-1 h-4 w-4" />
-                    </Button>
-                    <p className="text-xs text-primary-foreground/45">
-                      {t.form.privacy}{" "}
+                  <label className="flex items-start gap-3 text-sm text-primary-foreground/75">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(ev) => setConsent(ev.target.checked)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-primary-foreground/30 accent-[#B78A3D]"
+                      required
+                    />
+                    <span>
+                      {t.form.consentLabel}{" "}
                       <Link
                         to="/privacy"
-                        className="underline underline-offset-2 transition-colors hover:text-primary-foreground/70"
+                        className="underline underline-offset-2 transition-colors hover:text-primary-foreground"
                       >
                         {t.form.privacyLink}
                       </Link>
                       .
+                    </span>
+                  </label>
+                  {formError ? (
+                    <p className="text-sm text-red-300" role="alert">
+                      {formError}
                     </p>
+                  ) : null}
+                  <div className="space-y-3 pt-1">
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={submitting}
+                      className="w-full bg-brass text-accent-foreground shadow-lift hover:bg-brass-soft sm:w-auto"
+                    >
+                      {submitting ? t.form.submitting : t.form.submit}
+                      {!submitting ? <ArrowRight className="ml-1 h-4 w-4" /> : null}
+                    </Button>
                   </div>
                 </form>
               )}
