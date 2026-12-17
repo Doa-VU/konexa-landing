@@ -7,6 +7,7 @@ export const RESERVED_PUBLIC_SLUGS = [
   "about",
   "admin",
   "api",
+  "apply",
   "app",
   "assets",
   "auth",
@@ -68,7 +69,14 @@ export function publicSlugError(raw: string): "INVALID_SLUG" | "RESERVED_SLUG" |
   return null;
 }
 
-export const LANDING_STATIC_PATHS = ["/", "/privacy", "/terms", "/support"] as const;
+export const LANDING_STATIC_PATHS = [
+  "/",
+  "/apply",
+  "/app",
+  "/privacy",
+  "/terms",
+  "/support",
+] as const;
 
 export function landingStaticPathWins(pathname: string): boolean {
   return (LANDING_STATIC_PATHS as readonly string[]).includes(pathname);

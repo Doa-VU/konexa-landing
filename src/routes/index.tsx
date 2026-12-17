@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -7,9 +7,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ApplyInviteFlow } from "@/components/ApplyInviteFlow";
 import { content, type Lang } from "@/lib/konexa-content";
+import { openApplyInviteFlow } from "@/lib/open-apply-flow";
 import { PhoneMock } from "@/components/PhoneMock";
 import logoUrl from "@/assets/konexa-logo.png";
 import partnerInvestments4you from "@/assets/partners/investments4you.png";
@@ -17,11 +17,6 @@ import partnerCbridge from "@/assets/partners/cbridge.png";
 import partnerVistro from "@/assets/partners/vistro.png";
 import { absoluteUrl } from "@/lib/site";
 import { StoreBadges } from "@/components/StoreBadges";
-import {
-  readWaitlistAttributionFromLocation,
-  submitWaitlistJoin,
-  WAITLIST_FOCUS_AREAS,
-} from "@/lib/waitlist";
 import {
   ArrowRight,
   Building2,
@@ -152,19 +147,10 @@ function Landing() {
   const { lang: searchLang } = Route.useSearch();
   const lang = resolveLang(searchLang);
   const t = content[lang];
-  const [sent, setSent] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [consent, setConsent] = useState(false);
-  const [roleIdx, setRoleIdx] = useState(0);
-  const [prefLang, setPrefLang] = useState<Lang>(lang);
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = lang;
-  }, [lang]);
-
-  useEffect(() => {
-    setPrefLang(lang);
   }, [lang]);
 
   const setLang = (next: Lang) => {
@@ -180,48 +166,27 @@ function Landing() {
     });
   };
 
-  const scrollToForm = () => {
-    document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth" });
-  };
+  const openApplyModal = useCallback(() => {
+    setApplyModalOpen(true);
+  }, []);
 
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setFormError(null);
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const email = fd.get("email");
-    const honeypot = fd.get("website");
-    if (typeof email !== "string" || !email.includes("@")) return;
-    if (!consent) {
-      setFormError(t.form.consentRequired);
-      return;
-    }
-    const focus = WAITLIST_FOCUS_AREAS[roleIdx] ?? "real_estate";
-    const attrs = readWaitlistAttributionFromLocation(window.location.search);
-    setSubmitting(true);
-    const result = await submitWaitlistJoin({
-      email: email.trim(),
-      focus_area: focus,
-      language: prefLang,
-      consent: true,
-      website: typeof honeypot === "string" ? honeypot : "",
-      referral_code: attrs.referral_code,
-      source: attrs.source,
-      utm_source: attrs.utm_source,
-      utm_medium: attrs.utm_medium,
-      utm_campaign: attrs.utm_campaign,
-      utm_term: attrs.utm_term,
-      utm_content: attrs.utm_content,
-    });
-    setSubmitting(false);
-    if (!result.ok) {
-      setFormError(
-        result.error === "rate_limited" ? t.form.rateLimited : t.form.error,
-      );
-      return;
-    }
-    setSent(true);
-  };
+  const openApply = useCallback(() => {
+    openApplyInviteFlow(navigate, lang, openApplyModal);
+  }, [lang, navigate, openApplyModal]);
+
+  useEffect(() => {
+    if (!applyModalOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setApplyModalOpen(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [applyModalOpen]);
 
   return (
     <main className="min-h-screen bg-background">
@@ -262,12 +227,12 @@ function Landing() {
             </div>
             <Button
               size="sm"
-              onClick={scrollToForm}
+              onClick={openApply}
               className="h-8 max-w-[8.75rem] shrink-0 px-2 text-[0.65rem] leading-tight md:hidden"
             >
               {t.nav.cta}
             </Button>
-            <Button size="sm" onClick={scrollToForm} className="hidden md:inline-flex">
+            <Button size="sm" onClick={openApply} className="hidden md:inline-flex">
               {t.nav.cta}
             </Button>
           </div>
@@ -304,7 +269,7 @@ function Landing() {
             <div className="mt-8 flex flex-col items-start gap-3 sm:mt-9 sm:flex-row sm:items-center">
               <Button
                 size="lg"
-                onClick={scrollToForm}
+                onClick={openApply}
                 className="group w-full bg-brass text-accent-foreground shadow-lift transition-all hover:bg-brass-soft sm:w-auto"
               >
                 {t.hero.cta}
@@ -523,7 +488,7 @@ function Landing() {
                 </li>
               ))}
             </ul>
-            <Button variant="outline" className="mt-8 w-full" onClick={scrollToForm}>
+            <Button variant="outline" className="mt-8 w-full" onClick={openApply}>
               {t.nav.cta}
             </Button>
           </div>
@@ -545,7 +510,7 @@ function Landing() {
                 </li>
               ))}
             </ul>
-            <Button className="mt-8 w-full" onClick={scrollToForm}>
+            <Button className="mt-8 w-full" onClick={openApply}>
               {t.nav.cta}
             </Button>
           </div>
@@ -613,121 +578,16 @@ function Landing() {
                 {t.form.sub}
               </p>
 
-              {sent ? (
-                <div className="mt-10 flex max-w-lg items-center gap-3 border border-brass/40 bg-primary-foreground/[0.04] p-6 text-sm">
-                  <Check className="h-5 w-5 shrink-0 text-brass" />
-                  {t.form.success}
-                </div>
-              ) : (
-                <form onSubmit={onSubmit} className="relative mt-10 max-w-lg space-y-6">
-                  {/* Honeypot — leave empty */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
-                  >
-                    <label htmlFor="website">Website</label>
-                    <input
-                      id="website"
-                      name="website"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-primary-foreground/80">
-                      {t.form.email}
-                    </Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      required
-                      maxLength={255}
-                      autoComplete="email"
-                      placeholder="name@company.com"
-                      className="h-11 border-primary-foreground/20 bg-primary-foreground/[0.04] text-primary-foreground placeholder:text-primary-foreground/35 focus-visible:border-brass/60 focus-visible:ring-brass/30"
-                    />
-                  </div>
-                  <div className="space-y-2.5">
-                    <span className="text-sm text-primary-foreground/80">
-                      {t.form.role}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {t.form.roles.map((r, i) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setRoleIdx(i)}
-                          className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-                            roleIdx === i
-                              ? "border-brass bg-brass/15 text-brass-soft"
-                              : "border-primary-foreground/20 text-primary-foreground/65 hover:border-primary-foreground/40"
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-2.5">
-                    <span className="text-sm text-primary-foreground/80">
-                      {t.form.lang}
-                    </span>
-                    <div className="flex gap-2">
-                      {(["pl", "en"] as Lang[]).map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          onClick={() => setPrefLang(l)}
-                          className={`rounded-full border px-3.5 py-1.5 text-sm uppercase transition-colors ${
-                            prefLang === l
-                              ? "border-brass bg-brass/15 text-brass-soft"
-                              : "border-primary-foreground/20 text-primary-foreground/65 hover:border-primary-foreground/40"
-                          }`}
-                        >
-                          {l}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <label className="flex items-start gap-3 text-sm text-primary-foreground/75">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(ev) => setConsent(ev.target.checked)}
-                      className="mt-1 h-4 w-4 shrink-0 rounded border-primary-foreground/30 accent-[#B78A3D]"
-                      required
-                    />
-                    <span>
-                      {t.form.consentLabel}{" "}
-                      <Link
-                        to="/privacy"
-                        className="underline underline-offset-2 transition-colors hover:text-primary-foreground"
-                      >
-                        {t.form.privacyLink}
-                      </Link>
-                      .
-                    </span>
-                  </label>
-                  {formError ? (
-                    <p className="text-sm text-red-300" role="alert">
-                      {formError}
-                    </p>
-                  ) : null}
-                  <div className="space-y-3 pt-1">
-                    <Button
-                      type="submit"
-                      size="lg"
-                      disabled={submitting}
-                      className="w-full bg-brass text-accent-foreground shadow-lift hover:bg-brass-soft sm:w-auto"
-                    >
-                      {submitting ? t.form.submitting : t.form.submit}
-                      {!submitting ? <ArrowRight className="ml-1 h-4 w-4" /> : null}
-                    </Button>
-                  </div>
-                </form>
-              )}
+              <div className="mt-10 max-w-lg">
+                <Button
+                  size="lg"
+                  onClick={openApply}
+                  className="group w-full bg-brass text-accent-foreground shadow-lift hover:bg-brass-soft sm:w-auto"
+                >
+                  {t.form.sectionCta}
+                  <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Button>
+              </div>
             </div>
 
             <aside className="lg:border-l lg:border-primary-foreground/10 lg:pl-16">
@@ -750,6 +610,27 @@ function Landing() {
         </div>
       </section>
 
+      {applyModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 hidden items-center justify-center p-4 md:flex"
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-[#152229]/80 backdrop-blur-[2px]"
+            aria-label={content[lang].apply.close}
+            onClick={() => setApplyModalOpen(false)}
+          />
+          <div className="relative w-full max-w-2xl">
+            <ApplyInviteFlow
+              lang={lang}
+              variant="modal"
+              onClose={() => setApplyModalOpen(false)}
+            />
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

@@ -1,4 +1,8 @@
-import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/store-links";
+import {
+  APP_STORE_URL,
+  PLAY_STORE_URL,
+  type StorePlatform,
+} from "@/lib/store-links";
 
 type StoreBadgesProps = {
   /** App Store badge alt / aria */
@@ -6,6 +10,8 @@ type StoreBadgesProps = {
   /** Google Play badge alt / aria */
   playStoreLabel: string;
   className?: string;
+  /** When set, show a single store button (e.g. mobile step 3). */
+  platform?: StorePlatform;
 };
 
 /**
@@ -16,13 +22,18 @@ export function StoreBadges({
   appStoreLabel,
   playStoreLabel,
   className = "",
+  platform = "other",
 }: StoreBadgesProps) {
+  const showIos = platform === "ios" || platform === "other";
+  const showAndroid = platform === "android" || platform === "other";
+
   return (
     <div
       className={`flex flex-wrap items-center gap-3 ${className}`}
       role="group"
       aria-label="Download Konexa"
     >
+      {showIos ? (
       <a
         href={APP_STORE_URL}
         target="_blank"
@@ -32,6 +43,8 @@ export function StoreBadges({
       >
         <AppStoreBadge title={appStoreLabel} />
       </a>
+      ) : null}
+      {showAndroid ? (
       <a
         href={PLAY_STORE_URL}
         target="_blank"
@@ -41,6 +54,7 @@ export function StoreBadges({
       >
         <GooglePlayBadge title={playStoreLabel} />
       </a>
+      ) : null}
     </div>
   );
 }
