@@ -1,6 +1,6 @@
 # Draft — Waitlist & invite application (for privacy policy review)
 
-**Status:** Draft only — not published on the public privacy page.
+**Status:** Approved and published on `/privacy` (17.12.2026). Kept here as the source draft.
 
 ---
 
