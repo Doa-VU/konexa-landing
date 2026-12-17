@@ -230,7 +230,8 @@ export const content = {
         submit: "Wyślij wniosek",
         skip: "Uzupełnię później",
         submitting: "Wysyłanie…",
-        linkedinInvalid: "Podaj pełny adres profilu LinkedIn (linkedin.com/in/…).",
+        linkedinInvalid:
+          "Podaj link do profilu LinkedIn, np. linkedin.com/in/jan-kowalski",
         focusRequired: "Wybierz co najmniej jeden obszar.",
       },
       step3: {
@@ -475,7 +476,8 @@ export const content = {
         submit: "Submit application",
         skip: "I'll complete this later",
         submitting: "Submitting…",
-        linkedinInvalid: "Enter a full LinkedIn profile URL (linkedin.com/in/…).",
+        linkedinInvalid:
+          "Enter your LinkedIn profile link, e.g. linkedin.com/in/jan-kowalski",
         focusRequired: "Select at least one focus area.",
       },
       step3: {

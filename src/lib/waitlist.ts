@@ -45,8 +45,22 @@ export const APPLY_TOKEN_STORAGE_KEY = "konexa_apply_token";
 const LINKEDIN_RE =
   /^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%/]+\/?(\?.*)?$/i;
 
+/**
+ * Normalize LinkedIn profile URLs before validate/submit.
+ * Adds https:// when missing; accepts www. / locale subdomains (pl.linkedin.com).
+ */
+export function normalizeLinkedInProfileUrl(raw: string): string | null {
+  let s = raw.trim();
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) {
+    s = `https://${s.replace(/^\/\//, "")}`;
+  }
+  if (!LINKEDIN_RE.test(s)) return null;
+  return s;
+}
+
 export function isValidLinkedInProfileUrl(url: string): boolean {
-  return LINKEDIN_RE.test(url.trim());
+  return normalizeLinkedInProfileUrl(url) !== null;
 }
 
 function supabaseConfig() {

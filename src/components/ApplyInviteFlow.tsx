@@ -11,7 +11,7 @@ import waitlistQrUrl from "@/assets/waitlist-app-qr.svg";
 import { APP_LANDING_PATH, detectStorePlatform } from "@/lib/store-links";
 import { isMobileApplyViewport } from "@/lib/open-apply-flow";
 import {
-  isValidLinkedInProfileUrl,
+  normalizeLinkedInProfileUrl,
   readStoredApplyToken,
   readWaitlistAttributionFromLocation,
   storeApplyToken,
@@ -48,6 +48,7 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [linkedinError, setLinkedinError] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -135,25 +136,28 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
     e.preventDefault();
     setFormError(null);
     setFieldError(null);
+    setLinkedinError(null);
     const token = applyToken ?? readStoredApplyToken();
     if (!token) {
       setStep(1);
       return;
     }
     if (!fullName.trim()) return;
-    if (!isValidLinkedInProfileUrl(linkedinUrl)) {
-      setFieldError(t.step2.linkedinInvalid);
+    const linkedinNormalized = normalizeLinkedInProfileUrl(linkedinUrl);
+    if (!linkedinNormalized) {
+      setLinkedinError(t.step2.linkedinInvalid);
       return;
     }
     if (focusAreas.length < 1) {
       setFieldError(t.step2.focusRequired);
       return;
     }
+    setLinkedinUrl(linkedinNormalized);
     setSubmitting(true);
     const result = await submitWaitlistApply({
       apply_token: token,
       full_name: fullName.trim(),
-      linkedin_url: linkedinUrl.trim(),
+      linkedin_url: linkedinNormalized,
       job_title: jobTitle.trim() || null,
       company: company.trim() || null,
       city: city.trim() || null,
@@ -326,9 +330,18 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                     maxLength={300}
                     placeholder={t.step2.linkedinHint}
                     value={linkedinUrl}
-                    onChange={(ev) => setLinkedinUrl(ev.target.value)}
+                    onChange={(ev) => {
+                      setLinkedinUrl(ev.target.value);
+                      if (linkedinError) setLinkedinError(null);
+                    }}
                     className="h-11"
+                    aria-invalid={linkedinError ? true : undefined}
                   />
+                  {linkedinError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {linkedinError}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="apply-job">{t.step2.jobTitle}</Label>
