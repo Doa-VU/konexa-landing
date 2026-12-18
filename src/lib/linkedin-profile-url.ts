@@ -19,7 +19,7 @@ const LNKD_RE = /(?:^|\/\/|www\.)lnkd\.in\//i;
 /** Personal profile slug: letters (incl. Polish), digits, hyphen; 3–100 chars. */
 export function isValidLinkedInSlug(slug: string): boolean {
   if (slug.length < 3 || slug.length > 100) return false;
-  return /^[\p{L}\p{N}-]+$/u.test(slug);
+  return /^[\p{L}\p{N}_-]+$/u.test(slug);
 }
 
 function compactInput(raw: string): string {
