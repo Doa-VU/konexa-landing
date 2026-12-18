@@ -29,7 +29,10 @@ export type WaitlistJoinPayload = {
 export type WaitlistApplyPayload = {
   apply_token: string;
   full_name: string;
-  linkedin_url: string;
+  /** Canonical personal profile URL, or null when no_linkedin. */
+  linkedin_url: string | null;
+  /** Applicant opted out of LinkedIn — stores review flag `no_linkedin`. */
+  no_linkedin?: boolean;
   job_title?: string | null;
   company?: string | null;
   city?: string | null;
@@ -42,26 +45,12 @@ export type WaitlistApplyPayload = {
 
 export const APPLY_TOKEN_STORAGE_KEY = "konexa_apply_token";
 
-const LINKEDIN_RE =
-  /^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%/]+\/?(\?.*)?$/i;
-
-/**
- * Normalize LinkedIn profile URLs before validate/submit.
- * Adds https:// when missing; accepts www. / locale subdomains (pl.linkedin.com).
- */
-export function normalizeLinkedInProfileUrl(raw: string): string | null {
-  let s = raw.trim();
-  if (!s) return null;
-  if (!/^https?:\/\//i.test(s)) {
-    s = `https://${s.replace(/^\/\//, "")}`;
-  }
-  if (!LINKEDIN_RE.test(s)) return null;
-  return s;
-}
-
-export function isValidLinkedInProfileUrl(url: string): boolean {
-  return normalizeLinkedInProfileUrl(url) !== null;
-}
+export {
+  isValidLinkedInProfileUrl,
+  normalizeLinkedInProfileUrl,
+  type LinkedInNormalizeError,
+  type LinkedInNormalizeResult,
+} from "./linkedin-profile-url.ts";
 
 function supabaseConfig() {
   const env = import.meta.env as Record<string, string | undefined>;

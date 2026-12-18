@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,31 @@ function mapFlowError(
   return t.error;
 }
 
+function isValidEmail(value: string): boolean {
+  const s = value.trim();
+  if (!s || s.length > 255) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+function RequiredMark() {
+  return (
+    <span className="text-destructive" aria-hidden="true">
+      {" "}
+      *
+    </span>
+  );
+}
+
+function scrollToField(id: string) {
+  if (typeof document === "undefined") return;
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  });
+}
+
 export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInviteFlowProps) {
   const storedToken = readStoredApplyToken();
   const [step, setStep] = useState<Step>(storedToken ? 2 : 1);
@@ -47,14 +72,15 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
   const [skippedApply, setSkippedApply] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [linkedinError, setLinkedinError] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [noLinkedIn, setNoLinkedIn] = useState(false);
   const [jobTitle, setJobTitle] = useState("");
   const [company, setCompany] = useState("");
   const [city, setCity] = useState("");
@@ -63,6 +89,9 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
   const [offerText, setOfferText] = useState("");
   const [seekText, setSeekText] = useState("");
   const [referredBy, setReferredBy] = useState("");
+  const [fullNameError, setFullNameError] = useState<string | null>(null);
+  const [linkedinError, setLinkedinError] = useState<string | null>(null);
+  const [focusError, setFocusError] = useState<string | null>(null);
 
   const [mobileStore, setMobileStore] = useState<"ios" | "android" | "other">("other");
   const [narrowViewport, setNarrowViewport] = useState(false);
@@ -84,22 +113,49 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
   const t = content[prefLang].apply;
   const tForm = content[prefLang].form;
 
+  const linkedinPreview = useMemo(() => {
+    if (noLinkedIn || !linkedinUrl.trim()) return null;
+    const r = normalizeLinkedInProfileUrl(linkedinUrl);
+    return r.ok ? r : null;
+  }, [linkedinUrl, noLinkedIn]);
+
+  const linkedinErrorMessage = (
+    code: "company" | "lnkd" | "invalid",
+  ): string => {
+    if (code === "company") return t.step2.linkedinCompany;
+    if (code === "lnkd") return t.step2.linkedinShort;
+    return t.step2.linkedinInvalid;
+  };
+
   const toggleFocus = (value: WaitlistFocusArea) => {
     setFocusAreas((prev) => {
       if (prev.includes(value)) return prev.filter((v) => v !== value);
       if (prev.length >= 2) return prev;
       return [...prev, value];
     });
+    if (focusError) setFocusError(null);
   };
 
   const onStep1Submit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!email.includes("@")) return;
+    setEmailError(null);
+    setConsentError(null);
+
+    let firstErrorId: string | null = null;
+    if (!isValidEmail(email)) {
+      setEmailError(t.step1.emailRequired);
+      firstErrorId = "apply-email";
+    }
     if (!consent) {
-      setFormError(t.consentRequired);
+      setConsentError(t.consentRequired);
+      if (!firstErrorId) firstErrorId = "apply-consent";
+    }
+    if (firstErrorId) {
+      scrollToField(firstErrorId);
       return;
     }
+
     const form = e.currentTarget as HTMLFormElement;
     const honeypot = new FormData(form).get("company_website");
     const attrs = readWaitlistAttributionFromLocation(window.location.search);
@@ -135,29 +191,51 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
   const onStep2Submit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setFieldError(null);
+    setFullNameError(null);
     setLinkedinError(null);
+    setFocusError(null);
+
     const token = applyToken ?? readStoredApplyToken();
     if (!token) {
       setStep(1);
       return;
     }
-    if (!fullName.trim()) return;
-    const linkedinNormalized = normalizeLinkedInProfileUrl(linkedinUrl);
-    if (!linkedinNormalized) {
-      setLinkedinError(t.step2.linkedinInvalid);
-      return;
+
+    let firstErrorId: string | null = null;
+    let linkedinNormalized: string | null = null;
+
+    if (!fullName.trim()) {
+      setFullNameError(t.step2.fullNameRequired);
+      firstErrorId = "apply-name";
     }
+
+    if (!noLinkedIn) {
+      const li = normalizeLinkedInProfileUrl(linkedinUrl);
+      if (!li.ok) {
+        setLinkedinError(linkedinErrorMessage(li.error));
+        if (!firstErrorId) firstErrorId = "apply-linkedin";
+      } else {
+        linkedinNormalized = li.url;
+        setLinkedinUrl(li.url);
+      }
+    }
+
     if (focusAreas.length < 1) {
-      setFieldError(t.step2.focusRequired);
+      setFocusError(t.step2.focusRequired);
+      if (!firstErrorId) firstErrorId = "apply-focus";
+    }
+
+    if (firstErrorId) {
+      scrollToField(firstErrorId);
       return;
     }
-    setLinkedinUrl(linkedinNormalized);
+
     setSubmitting(true);
     const result = await submitWaitlistApply({
       apply_token: token,
       full_name: fullName.trim(),
-      linkedin_url: linkedinNormalized,
+      linkedin_url: noLinkedIn ? null : linkedinNormalized,
+      no_linkedin: noLinkedIn,
       job_title: jobTitle.trim() || null,
       company: company.trim() || null,
       city: city.trim() || null,
@@ -200,12 +278,13 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
           <ApplyProgress labels={t.progress} step={step} />
 
           {step === 1 ? (
-            <form onSubmit={onStep1Submit} className="relative mt-8 space-y-6">
+            <form onSubmit={onStep1Submit} className="relative mt-8 space-y-6" noValidate>
               <header>
                 <h1 className="font-display text-3xl tracking-tight text-foreground sm:text-[2rem]">
                   {t.step1.title}
                 </h1>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.step1.desc}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t.requiredHint}</p>
               </header>
 
               <div
@@ -223,19 +302,30 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="apply-email">{t.step1.email}</Label>
+                <Label htmlFor="apply-email">
+                  {t.step1.email}
+                  <RequiredMark />
+                </Label>
                 <Input
                   id="apply-email"
                   name="email"
                   type="email"
-                  required
                   maxLength={255}
                   autoComplete="email"
                   value={email}
-                  onChange={(ev) => setEmail(ev.target.value)}
+                  onChange={(ev) => {
+                    setEmail(ev.target.value);
+                    if (emailError) setEmailError(null);
+                  }}
                   placeholder="name@company.com"
                   className="h-11"
+                  aria-invalid={emailError ? true : undefined}
                 />
+                {emailError ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {emailError}
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-2.5">
@@ -258,27 +348,40 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 text-sm text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(ev) => setConsent(ev.target.checked)}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-[#B78A3D]"
-                  required
-                />
-                <span>
-                  {prefLang === "pl" ? "Akceptuję " : "I accept the "}
-                  <Link
-                    to="/privacy"
-                    className="font-medium text-foreground underline underline-offset-2"
-                  >
-                    {tForm.privacyLink}
-                  </Link>
-                  {prefLang === "pl"
-                    ? ". Dane służą wyłącznie do rozpatrzenia wniosku i są usuwane po 12 miesiącach, jeśli nie dołączę."
-                    : ". My data is used solely to review my application and is deleted after 12 months if I do not join."}
-                </span>
-              </label>
+              <div id="apply-consent" className="space-y-2">
+                <label className="flex items-start gap-3 text-sm text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(ev) => {
+                      setConsent(ev.target.checked);
+                      if (consentError) setConsentError(null);
+                    }}
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-[#B78A3D]"
+                    aria-invalid={consentError ? true : undefined}
+                  />
+                  <span>
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>{" "}
+                    {prefLang === "pl" ? "Akceptuję " : "I accept the "}
+                    <Link
+                      to="/privacy"
+                      className="font-medium text-foreground underline underline-offset-2"
+                    >
+                      {tForm.privacyLink}
+                    </Link>
+                    {prefLang === "pl"
+                      ? ". Dane służą wyłącznie do rozpatrzenia wniosku i są usuwane po 12 miesiącach, jeśli nie dołączę."
+                      : ". My data is used solely to review my application and is deleted after 12 months if I do not join."}
+                  </span>
+                </label>
+                {consentError ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {consentError}
+                  </p>
+                ) : null}
+              </div>
 
               {formError ? (
                 <p className="text-sm text-destructive" role="alert">
@@ -298,7 +401,7 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
           ) : null}
 
           {step === 2 ? (
-            <form onSubmit={onStep2Submit} className="mt-8 space-y-6">
+            <form onSubmit={onStep2Submit} className="mt-8 space-y-6" noValidate>
               <p className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-sm font-medium text-emerald-800 dark:text-emerald-200">
                 {t.step2.onList}
               </p>
@@ -307,41 +410,74 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                   {t.step2.title}
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.step2.desc}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t.requiredHint}</p>
               </header>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2 sm:max-w-md">
-                  <Label htmlFor="apply-name">{t.step2.fullName}</Label>
+                  <Label htmlFor="apply-name">
+                    {t.step2.fullName}
+                    <RequiredMark />
+                  </Label>
                   <Input
                     id="apply-name"
-                    required
                     maxLength={120}
                     autoComplete="name"
                     value={fullName}
-                    onChange={(ev) => setFullName(ev.target.value)}
+                    onChange={(ev) => {
+                      setFullName(ev.target.value);
+                      if (fullNameError) setFullNameError(null);
+                    }}
                     className="h-11"
+                    aria-invalid={fullNameError ? true : undefined}
                   />
+                  {fullNameError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {fullNameError}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="apply-linkedin">{t.step2.linkedin}</Label>
+                  <Label htmlFor="apply-linkedin">
+                    {t.step2.linkedin}
+                    {!noLinkedIn ? <RequiredMark /> : null}
+                  </Label>
                   <Input
                     id="apply-linkedin"
-                    required
                     maxLength={300}
                     placeholder={t.step2.linkedinHint}
                     value={linkedinUrl}
+                    disabled={noLinkedIn}
                     onChange={(ev) => {
                       setLinkedinUrl(ev.target.value);
                       if (linkedinError) setLinkedinError(null);
                     }}
-                    className="h-11"
+                    className="h-11 disabled:opacity-60"
                     aria-invalid={linkedinError ? true : undefined}
                   />
                   {linkedinError ? (
                     <p className="text-sm text-destructive" role="alert">
                       {linkedinError}
                     </p>
+                  ) : linkedinPreview ? (
+                    <p className="text-sm text-emerald-700 dark:text-emerald-300">
+                      {`${t.step2.linkedinNormalized}${linkedinPreview.slug}`}
+                    </p>
                   ) : null}
+                  <label className="flex items-start gap-2.5 pt-1 text-sm text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={noLinkedIn}
+                      onChange={(ev) => {
+                        const checked = ev.target.checked;
+                        setNoLinkedIn(checked);
+                        setLinkedinError(null);
+                        if (checked) setLinkedinUrl("");
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-[#B78A3D]"
+                    />
+                    <span>{t.step2.noLinkedIn}</span>
+                  </label>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="apply-job">{t.step2.jobTitle}</Label>
@@ -396,8 +532,11 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                <span className="text-sm font-medium text-foreground">{t.step2.focus}</span>
+              <div id="apply-focus" className="space-y-2.5">
+                <span className="text-sm font-medium text-foreground">
+                  {t.step2.focus}
+                  <RequiredMark />
+                </span>
                 <div className="flex flex-wrap gap-2">
                   {t.step2.focusOptions.map((opt) => {
                     const active = focusAreas.includes(opt.value);
@@ -419,6 +558,11 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                     );
                   })}
                 </div>
+                {focusError ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {focusError}
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
@@ -458,9 +602,9 @@ export function ApplyInviteFlow({ lang: pageLang, variant, onClose }: ApplyInvit
                 />
               </div>
 
-              {fieldError || formError ? (
+              {formError ? (
                 <p className="text-sm text-destructive" role="alert">
-                  {fieldError ?? formError}
+                  {formError}
                 </p>
               ) : null}
 

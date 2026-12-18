@@ -188,10 +188,12 @@ export const content = {
     },
     apply: {
       progress: ["1 · E-MAIL", "2 · O TOBIE", "3 · GOTOWE"],
+      requiredHint: "Pola oznaczone * są wymagane.",
       step1: {
         title: "Poproś o zaproszenie",
         desc: "Zacznij od e-maila. Zapiszemy Cię od razu — resztę możesz uzupełnić w następnym kroku.",
         email: "Adres e-mail",
+        emailRequired: "Podaj prawidłowy adres e-mail.",
         langLabel: "Język komunikacji",
         langPills: { pl: "Polski", en: "English" },
         consent:
@@ -204,8 +206,15 @@ export const content = {
         title: "Uzupełnij wniosek, by zostać rozpatrzonym szybciej",
         desc: "Około 2 minut. Te informacje trafią potem do Twojego profilu w aplikacji.",
         fullName: "Imię i nazwisko",
+        fullNameRequired: "Podaj imię i nazwisko.",
         linkedin: "Profil LinkedIn",
         linkedinHint: "linkedin.com/in/…",
+        linkedinNormalized: "✓ linkedin.com/in/",
+        noLinkedIn: "Nie mam profilu LinkedIn",
+        linkedinCompany:
+          "To link do strony firmy. Podaj swój profil osobisty.",
+        linkedinShort:
+          "Wklej pełny link do profilu (linkedin.com/in/…).",
         jobTitle: "Stanowisko",
         company: "Firma",
         city: "Miasto",
@@ -247,7 +256,7 @@ export const content = {
       },
       error: "Coś poszło nie tak. Spróbuj ponownie.",
       rateLimited: "Zbyt wiele prób. Spróbuj ponownie później.",
-      consentRequired: "Zaakceptuj politykę prywatności, aby kontynuować.",
+      consentRequired: "Zaznacz zgodę, aby kontynuować.",
       close: "Zamknij",
     },
     footer: {
@@ -434,10 +443,12 @@ export const content = {
     },
     apply: {
       progress: ["1 · EMAIL", "2 · ABOUT YOU", "3 · DONE"],
+      requiredHint: "Fields marked * are required.",
       step1: {
         title: "Request an invite",
         desc: "Start with your email. We'll add you to the list right away — you can complete the rest in the next step.",
         email: "Email address",
+        emailRequired: "Enter a valid email address.",
         langLabel: "Communication language",
         langPills: { pl: "Polski", en: "English" },
         consent:
@@ -450,8 +461,15 @@ export const content = {
         title: "Complete your application to be reviewed sooner",
         desc: "About 2 minutes. This information will later go into your app profile.",
         fullName: "Full name",
+        fullNameRequired: "Enter your full name.",
         linkedin: "LinkedIn profile",
         linkedinHint: "linkedin.com/in/…",
+        linkedinNormalized: "✓ linkedin.com/in/",
+        noLinkedIn: "I don't have a LinkedIn profile",
+        linkedinCompany:
+          "This is a company page. Please enter your personal profile.",
+        linkedinShort:
+          "Paste the full profile link (linkedin.com/in/…).",
         jobTitle: "Job title",
         company: "Company",
         city: "City",
@@ -478,7 +496,7 @@ export const content = {
         submitting: "Submitting…",
         linkedinInvalid:
           "Enter your LinkedIn profile link, e.g. linkedin.com/in/jan-kowalski",
-        focusRequired: "Select at least one focus area.",
+        focusRequired: "Choose at least one area.",
       },
       step3: {
         thanks: "Thank you",
@@ -494,7 +512,7 @@ export const content = {
       },
       error: "Something went wrong. Please try again.",
       rateLimited: "Too many attempts. Please try again later.",
-      consentRequired: "Please accept the Privacy Policy to continue.",
+      consentRequired: "Please accept to continue.",
       close: "Close",
     },
     footer: {
